@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>Slackify for Google Chat</title>
+</head>
+<body>
+  <header class="sf-head">
+    <div class="sf-title">
+      <span class="sf-logo">#</span>
+      <span>Slackify <small>for Google Chat</small></span>
+    </div>
+    <label class="sf-switch" title="Turn the whole skin on/off">
+      <input type="checkbox" id="sf-enabled">
+      <span class="sf-slider"></span>
+    </label>
+  </header>
+
+  <section class="sf-section">
+    <label class="sf-row" for="sf-theme">
+      <span class="sf-label">Theme</span>
+      <select id="sf-theme" class="sf-select"></select>
+    </label>
+    <p class="sf-hint">Light/dark follows your Google Chat theme automatically.</p>
+
+    <!-- Custom-theme editor: shown only when a custom theme is selected (see popup.js). -->
+    <div id="sf-custom-editor" class="sf-custom" hidden>
+      <div class="sf-preview" id="sf-preview" aria-hidden="true">
+        <div class="sf-preview-top" id="sf-preview-top"></div>
+        <div class="sf-preview-side" id="sf-preview-side">
+          <span class="sf-preview-active" id="sf-preview-active">Active</span>
+          <span class="sf-preview-text" id="sf-preview-text">A channel</span>
+        </div>
+      </div>
+      <label class="sf-row" for="sf-ct-name">
+        <span class="sf-label">Name</span>
+        <input type="text" id="sf-ct-name" class="sf-select" maxlength="24" placeholder="Custom">
+      </label>
+      <!-- Color controls are built by popup.js (an in-popup 2D picker: saturation/value square + hue
+           strip + hex). We avoid the native <input type="color"> because its OS dialog blurs and closes
+           the MV3 popup (losing the pick). -->
+      <div id="sf-ct-colors"></div>
+      <p class="sf-hint">Your colors are used as-is in both light and dark. Text and hover are derived automatically for readability.</p>
+      <div class="sf-row">
+        <button type="button" id="sf-ct-delete" class="sf-btn-ghost sf-btn-danger">Delete theme</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sf-section">
+    <!-- feature toggles, grouped into titled sections (built by popup.js from FEATURE_GROUPS) -->
+    <div id="sf-features"></div>
+  </section>
+
+  <footer class="sf-foot">
+    <button type="button" id="sf-reset" class="sf-btn-ghost">Reset to defaults</button>
+    <a id="sf-repo" href="https://github.com/sujeet100/gchat-slackify" target="_blank" rel="noopener">Source</a>
+  </footer>
+
+  <!-- config + themes set globals; popup.js builds the UI from them. No inline JS (MV3 CSP). -->
+  <script src="../src/config.js"></script>
+  <script src="../src/themes.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
