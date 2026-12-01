@@ -21,6 +21,7 @@ interface SfPrefs {
   enabled: boolean;
   theme: string;
   mode?: 'light' | 'dark';
+  chatFontSize?: number;   // message text size, percent (80–150, default 100)
   features: Record<string, boolean>;
   customThemes?: SfCustomThemeDef[];
 }
@@ -47,6 +48,8 @@ interface SfConfig {
   FEATURES: SfFeature[];
   FEATURE_GROUPS: SfFeatureGroup[];
   DEFAULT_PREFS: SfPrefs;
+  CHAT_FONT: { min: number; max: number; step: number; default: number };
+  clampChatFont: (n: unknown) => number;
   CUSTOM_THEME_DEFAULTS: { sidebar: string; accent: string; topbar: string };
   newCustomTheme(existing?: SfCustomThemeDef[]): SfCustomThemeDef;
   sel(key: string): string;

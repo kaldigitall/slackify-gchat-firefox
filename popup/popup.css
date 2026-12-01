@@ -27,6 +27,9 @@ body {
   flex: 1; max-width: 60%; padding: 6px 8px; border: 1px solid var(--line);
   border-radius: 6px; background: #fff; color: var(--fg); font: inherit;
 }
+.sf-range { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 60%; }
+.sf-range input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.sf-range output { width: 38px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sf-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .sf-seg-btn { padding: 5px 12px; border: 0; background: #fff; color: var(--fg); font: inherit; cursor: pointer; }
 .sf-seg-btn[aria-pressed="true"] { background: var(--accent-on); color: #fff; }

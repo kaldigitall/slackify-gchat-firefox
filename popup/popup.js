@@ -50,6 +50,7 @@
       enabled: saved.enabled !== undefined ? saved.enabled : DEFAULTS.enabled,
       theme: saved.theme || DEFAULTS.theme,
       mode: saved.mode || DEFAULTS.mode,
+      chatFontSize: C.clampChatFont(saved.chatFontSize !== undefined ? saved.chatFontSize : DEFAULTS.chatFontSize),
       features: Object.assign({}, DEFAULTS.features, saved.features || {}),
       customThemes: Array.isArray(saved.customThemes) ? saved.customThemes : [],
     };
@@ -286,9 +287,18 @@
     updatePreview(def);
   }
 
+  // Chat text size slider: show the value (slider position + "NN%" label).
+  function showFontSize(pct) {
+    const r = /** @type {HTMLInputElement} */ ($('sf-fontsize'));
+    r.value = String(pct);
+    $('sf-fontsize-val').textContent = pct + '%';
+    r.setAttribute('aria-valuetext', pct + '%');
+  }
+
   function render() {
     /** @type {HTMLInputElement} */ ($('sf-enabled')).checked = prefs.enabled;
     /** @type {HTMLSelectElement} */ ($('sf-theme')).value = prefs.theme;
+    showFontSize(prefs.chatFontSize);
     const def = activeCustomDef();
     $('sf-custom-editor').hidden = !def;
     if (def) populateEditor(def);
@@ -307,6 +317,17 @@
 
   function wire() {
     $('sf-enabled').addEventListener('change', (e) => { prefs.enabled = /** @type {HTMLInputElement} */ (e.target).checked; save(); render(); });
+
+    // Slider drags fire `input` many times a second → rate-limited write (see scheduleWrite); the
+    // final value is flushed on release so nothing is lost if the popup closes.
+    const fs = /** @type {HTMLInputElement} */ ($('sf-fontsize'));
+    fs.min = String(C.CHAT_FONT.min); fs.max = String(C.CHAT_FONT.max); fs.step = String(C.CHAT_FONT.step);
+    fs.addEventListener('input', () => {
+      prefs.chatFontSize = C.clampChatFont(fs.value);
+      showFontSize(prefs.chatFontSize);
+      scheduleWrite();
+    });
+    fs.addEventListener('change', flushWrite);
 
     $('sf-theme').addEventListener('change', (e) => {
       const v = /** @type {HTMLSelectElement} */ (e.target).value;

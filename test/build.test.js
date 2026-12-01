@@ -98,6 +98,31 @@ test('DEFAULT_PREFS carries an empty customThemes list', () => {
   assert.strictEqual(C.DEFAULT_PREFS.customThemes.length, 0, 'empty by default');
 });
 
+// ---------- chat text size ----------
+test('chat text size defaults to 100% and clamps junk/out-of-range values', () => {
+  assert.strictEqual(C.DEFAULT_PREFS.chatFontSize, 100);
+  assert.strictEqual(C.clampChatFont(undefined), 100, 'undefined → default');
+  assert.strictEqual(C.clampChatFont('abc'), 100, 'junk → default');
+  assert.strictEqual(C.clampChatFont(10), C.CHAT_FONT.min, 'too small → min');
+  assert.strictEqual(C.clampChatFont(999), C.CHAT_FONT.max, 'too big → max');
+  assert.strictEqual(C.clampChatFont('120'), 120, 'numeric string accepted');
+});
+
+test('chat text size CSS is gated on data-sf-chatscale and driven by --sf-chat-scale', () => {
+  assert.ok(css.includes('[data-sf-chatscale]'), 'size rule must be gated on data-sf-chatscale');
+  assert.ok(css.includes('calc(14px * var(--sf-chat-scale, 1))'), 'message text scales with the var');
+  assert.ok(css.includes('[jsname="bgckF"]'), 'targets the real message body div');
+  assert.ok(!css.includes('undefined'), 'no undefined leaked');
+});
+
+test('full-width lifts the message width cap without waiting for the tagger', () => {
+  assert.ok(css.includes('[data-sf-feat-fullwidth] [role="main"] [jsname="o7uNDd"]'), 'untagged width-cap rule missing');
+});
+
+test('full-width un-centres the message column without waiting for the tagger', () => {
+  assert.ok(css.includes('[data-sf-feat-fullwidth] [role="main"] [jsname="FbxuNe"]'), 'untagged stream rule missing');
+});
+
 // ---------- config ----------
 test('every feature has a default and is reflected in DEFAULT_PREFS', () => {
   for (const f of C.FEATURES) {

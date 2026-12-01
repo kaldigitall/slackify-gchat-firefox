@@ -151,6 +151,18 @@
     // Google's jslog logging attribute (the always-present absolute sibling has none). No role, so
     // [role="toolbar"] above no longer reaches it. Matched as a CHILD of the tagged bubble.
     messageHoverBar:  ['div[jslog]'],
+    // The message BODY text div (verified live 2026-12: it holds the text node + inline emoji/links and
+    // sits inside the bubble, apart from the hover toolbar and reactions). jsname is Google-owned.
+    // Fallback: the bubble's first child, for when tagger.js has stamped the bubble.
+    messageText:      ['[role="main"] [jsname="bgckF"]', '[role="main"] [data-slackify="bubble"] > div:first-child'],
+    // The centred message column (verified live 2026-12: div[jsname="FbxuNe"], two levels above each
+    // message topic). It is the element tagger.js later stamps data-slackify="stream" on; hitting it
+    // directly lets "Full-width messages" un-centre it on first paint after a chat switch.
+    messageStream:    ['[role="main"] [jsname="FbxuNe"]'],
+    // The message-content box Google caps at ~640px and centres (verified live 2026-12: it is the element
+    // tagger.js later stamps data-slackify-wide on). Targeting it directly lets "Full-width messages"
+    // lift the cap on first paint instead of waiting ~1s for the tagger's lazy scan (centred flash).
+    messageWideBox:   ['[role="main"] [jsname="o7uNDd"]'],
     // author-name wrapper: span[data-name][data-is-message] (durable Google attrs). The VISIBLE name
     // is a child span (it sets its own size via a hashed class — styles.js sizes the child too).
     senderName:       ['[role="main"] span[data-name][data-is-message]'],
@@ -255,11 +267,21 @@
     { id: 'shortcuts',    group: 'shortcuts',label: 'Slack shortcuts (⌘K)', default: false, desc: 'Cmd/Ctrl+K focuses search, like Slack’s quick switcher. Chat’s own shortcuts (Shift+? to list them, e.g. “q” for new chat) keep working.' },
   ];
 
+  // Chat text size slider (percent of Chat's normal message text size). Shared by popup + apply.js.
+  const CHAT_FONT = { min: 80, max: 150, step: 5, default: 100 };
+  /** Coerce any stored value to a whole percent inside [min, max]; junk falls back to the default. */
+  const clampChatFont = (n) => {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n)) return CHAT_FONT.default;
+    return Math.min(CHAT_FONT.max, Math.max(CHAT_FONT.min, n));
+  };
+
   /** @type {SfPrefs} */
   const DEFAULT_PREFS = {
     enabled: true,
     theme: 'aubergine-classic',     // see themes.js
     mode: 'light',          // 'light' | 'dark'
+    chatFontSize: CHAT_FONT.default,
     features: Object.fromEntries(FEATURES.map((f) => [f.id, f.default])),
     // User-defined color themes (see themes.js buildCustomTheme). Empty by default; the popup
     // appends `{ id, label, sidebar, accent, topbar }` entries and apply.js injects their CSS.
@@ -296,5 +318,5 @@
     return [];
   };
 
-  globalThis.SLACKIFY_CONFIG = { SELECTORS, TAGS, FEATURES, FEATURE_GROUPS, DEFAULT_PREFS, CUSTOM_THEME_DEFAULTS, newCustomTheme, sel, firstMatchEl, allMatchEls };
+  globalThis.SLACKIFY_CONFIG = { SELECTORS, TAGS, FEATURES, FEATURE_GROUPS, DEFAULT_PREFS, CHAT_FONT, clampChatFont, CUSTOM_THEME_DEFAULTS, newCustomTheme, sel, firstMatchEl, allMatchEls };
 })();

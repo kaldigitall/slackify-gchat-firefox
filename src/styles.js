@@ -234,11 +234,15 @@
     // padding-bottom gives the gap to the next message. Reactions are the last thing in a topic, so
     // a few px here stops messages-with-reactions from crowding the next one — still compact.
     parts.push(mk('density', SEL.messageTopic, '', { 'padding-top': '1px', 'padding-bottom': '5px', 'gap': '0' }));
-    parts.push(mk('fullwidth', [TAG.stream], '', { 'max-width': 'none', 'margin-left': '0', 'margin-right': '0', width: 'auto', 'align-self': 'stretch' }));
+    // Tag-based (tagger) AND jsname-based (instant on first paint, no ~1s centred flash after a chat switch).
+    parts.push(mk('fullwidth', [TAG.stream].concat(SEL.messageStream), '', { 'max-width': 'none', 'margin-left': '0', 'margin-right': '0', width: 'auto', 'align-self': 'stretch' }));
     parts.push(mk('fullwidth', SEL.messageTopic, '', { 'padding-left': '16px', 'padding-right': '16px', 'align-self': 'flex-start', 'margin-left': '0', 'margin-right': '0', width: '100%', 'box-sizing': 'border-box' }));
     // Lift GChat's ~640px message-content cap (tagger marks capped containers) so text uses the full
     // width instead of leaving the right side empty.
     parts.push(mk('fullwidth', [TAG.msgWide], '', { 'max-width': 'none' }));
+    // Same cap, hit via Google's own jsname so it lifts on first paint (no wait for the tagger's scan,
+    // which showed the text centred for ~1s after opening a chat). The tag above stays as the backup.
+    parts.push(mk('fullwidth', SEL.messageWideBox, '', { 'max-width': 'none' }));
     // Left-align + widen the composer to match the full-width messages (it's centered by default).
     // tagger tags the composer's centering wrapper as [data-slackify="composer-wrap"].
     // The composer must fill the row in EVERY Chat shell variant. Google A/B-serves layouts where
@@ -359,6 +363,24 @@
     // VISIBLE name is a child span that sets its own 12px via a hashed class, so size that child too.
     parts.push(mk('sendername', SEL.senderName, '', { 'font-weight': '700' }));
     parts.push(mk('sendername', SEL.senderName, ' span', { 'font-weight': '700', 'font-size': '15px' }));
+
+    // ===== CHAT TEXT SIZE (popup slider; apply.js sets --sf-chat-scale + data-sf-chatscale) =====
+    // Gated on data-sf-chatscale, which exists only when the slider is off its 100% default.
+    // Google sizes message text with hashed per-element px values we can't multiply, so the body div
+    // (SEL.messageText) gets a fixed base (Chat's 14px body) × the scale, and its inner spans/links
+    // inherit it. Left alone: icons/images and code (its own 0.875em sizing follows the parent).
+    // Line height is set relative (1.46, same as typography) so bigger text is never clipped.
+    const scaled = (gate, sels, extra, d) =>
+      `${sels.map((s) => `html[data-sf-on]${gate}[data-sf-chatscale] ${s}${extra}`).join(',\n')} {\n${decls(d)}\n}\n`;
+    parts.push(scaled('', SEL.messageText, '',
+      { 'font-size': 'calc(14px * var(--sf-chat-scale, 1))', 'line-height': '1.46' }));
+    parts.push(scaled('', SEL.messageText, ' *:not(svg):not(path):not(img):not(code):not(code *):not(pre):not(pre *)',
+      { 'font-size': 'inherit' }));
+    // Sender name (with "Prominent sender names" on): 15px × the scale. Relative line height so the
+    // taller name is not clipped by Google's fixed one.
+    parts.push(scaled('[data-sf-feat-sendername]', SEL.senderName, '', { 'line-height': '1.3' }));
+    parts.push(scaled('[data-sf-feat-sendername]', SEL.senderName, ' span',
+      { 'font-size': 'calc(15px * var(--sf-chat-scale, 1))', 'line-height': '1.3' }));
 
     // ===== MESSAGE LAYOUT (top-align avatar with the sender name; enlarge it, Slack-style) =====
     // tagger.js tags the wide flex row (avatar | name+content) as [data-slackify="msgrow"] so we

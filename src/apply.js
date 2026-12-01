@@ -65,6 +65,11 @@
       .concat((prefs.customThemes || []).map((t) => t.id)));
     const theme = known.has(prefs.theme) ? prefs.theme : C.DEFAULT_PREFS.theme;
     html.setAttribute('data-sf-theme', theme);
+    // Chat text size: a CSS var for the math + a gate attribute that exists ONLY when the size is not
+    // the default, so users who never touch the slider get zero extra rules applied.
+    const pct = C.clampChatFont(prefs.chatFontSize);
+    html.style.setProperty('--sf-chat-scale', String(pct / 100));
+    if (pct !== C.CHAT_FONT.default) html.setAttribute('data-sf-chatscale', ''); else html.removeAttribute('data-sf-chatscale');
     for (const f of C.FEATURES) {
       const on = prefs.features && prefs.features[f.id] !== undefined ? prefs.features[f.id] : f.default;
       if (on) html.setAttribute(`data-sf-feat-${f.id}`, ''); else html.removeAttribute(`data-sf-feat-${f.id}`);
@@ -77,6 +82,7 @@
     return {
       enabled: saved.enabled !== undefined ? saved.enabled : d.enabled,
       theme: saved.theme || d.theme,
+      chatFontSize: C.clampChatFont(saved.chatFontSize !== undefined ? saved.chatFontSize : d.chatFontSize),
       features: Object.assign({}, d.features, saved.features || {}),
       customThemes: Array.isArray(saved.customThemes) ? saved.customThemes : [],
     };
