@@ -112,6 +112,7 @@ test('chat text size CSS is gated on data-sf-chatscale and driven by --sf-chat-s
   assert.ok(css.includes('[data-sf-chatscale]'), 'size rule must be gated on data-sf-chatscale');
   assert.ok(css.includes('calc(14px * var(--sf-chat-scale, 1))'), 'message text scales with the var');
   assert.ok(css.includes('[jsname="bgckF"]'), 'targets the real message body div');
+  assert.ok(css.includes('[data-sf-chatscale] [role="textbox"] {'), 'compose box follows the size slider');
   assert.ok(!css.includes('undefined'), 'no undefined leaked');
 });
 

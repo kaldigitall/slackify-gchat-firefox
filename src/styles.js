@@ -376,6 +376,10 @@
       { 'font-size': 'calc(14px * var(--sf-chat-scale, 1))', 'line-height': '1.46' }));
     parts.push(scaled('', SEL.messageText, ' *:not(svg):not(path):not(img):not(code):not(code *):not(pre):not(pre *)',
       { 'font-size': 'inherit' }));
+    // Compose box (the typed text + anything inside the textbox, incl. a ::before placeholder).
+    parts.push(scaled('', SEL.composeBox, '',
+      { 'font-size': 'calc(14px * var(--sf-chat-scale, 1))', 'line-height': '1.4' }));
+    parts.push(scaled('', SEL.composeBox, ' *:not(svg):not(path):not(img)', { 'font-size': 'inherit' }));
     // Sender name (with "Prominent sender names" on): 15px × the scale. Relative line height so the
     // taller name is not clipped by Google's fixed one.
     parts.push(scaled('[data-sf-feat-sendername]', SEL.senderName, '', { 'line-height': '1.3' }));
