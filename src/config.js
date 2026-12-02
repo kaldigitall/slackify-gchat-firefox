@@ -46,6 +46,8 @@
     // data-group-type at all, so this matches meetings ONLY in the Home feed and never disturbs the
     // sidebar "Meetings" section. Pure attribute selector → safe in CSS (no :has(), no tagger).
     meetingRow:       ['[role="listitem"][data-group-type="10"]'],
+    // Any Home-feed row (same data-group-type hook, every type) — the size slider zooms these.
+    homeRow:          ['[role="listitem"][data-group-type]'],
     // message stream
     messageTopic:     ['c-wiz[data-topic-id]', '[data-topic-id]'],
     reaction:         ['[data-emoji]'],
@@ -154,7 +156,8 @@
     // The message BODY text div (verified live 2026-12: it holds the text node + inline emoji/links and
     // sits inside the bubble, apart from the hover toolbar and reactions). jsname is Google-owned.
     // Fallback: the bubble's first child, for when tagger.js has stamped the bubble.
-    messageText:      ['[role="main"] [jsname="bgckF"]', '[role="main"] [data-slackify="bubble"] > div:first-child'],
+    // The bare [jsname="bgckF"] (no [role="main"]) also covers the open Thread panel, which sits outside main.
+    messageText:      ['[jsname="bgckF"]', '[role="main"] [data-slackify="bubble"] > div:first-child'],
     // The centred message column (verified live 2026-12: div[jsname="FbxuNe"], two levels above each
     // message topic). It is the element tagger.js later stamps data-slackify="stream" on; hitting it
     // directly lets "Full-width messages" un-centre it on first paint after a chat switch.
