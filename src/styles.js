@@ -136,7 +136,7 @@
     parts.push(mk('slackrail', railIn(SEL.unreadRow), '', { color: 'var(--sf-side-unread)' }));
     parts.push(mk('slackrail', railIn(SEL.unreadRow), ' *:not(img):not(image)', { color: 'var(--sf-side-unread)' }));
     parts.push(mk('slackrail', SEL.newChat, '', {
-      width: '36px', height: '36px', 'min-width': '36px', padding: '0', 'border-radius': '8px', border: '0',
+      width: '72px', height: '36px', 'min-width': '72px', padding: '0', 'border-radius': '8px', border: '0',
       'background-color': 'var(--sf-fab-bg)', 'font-size': '0', display: 'inline-flex', 'align-items': 'center', 'justify-content': 'center', overflow: 'hidden',
     }));
     parts.push(mk('slackrail', SEL.newChat, ':hover', { 'background-color': 'var(--sf-fab-bg)', opacity: '0.92' }));
@@ -374,12 +374,22 @@
       `${sels.map((s) => `html[data-sf-on]${gate}[data-sf-chatscale] ${s}${extra}`).join(',\n')} {\n${decls(d)}\n}\n`;
     parts.push(scaled('', SEL.messageText, '',
       { 'font-size': 'calc(14px * var(--sf-chat-scale, 1))', 'line-height': '1.46' }));
-    parts.push(scaled('', SEL.messageText, ' *:not(svg):not(path):not(img):not(code):not(code *):not(pre):not(pre *)',
+    const mention = SEL.userMention[0];
+    parts.push(scaled('', SEL.messageText, ` *:not(svg):not(path):not(img):not(code):not(code *):not(pre):not(pre *):not(${mention}):not(${mention} *)`,
       { 'font-size': 'inherit' }));
     // Compose box (the typed text + anything inside the textbox, incl. a ::before placeholder).
     parts.push(scaled('', SEL.composeBox, '',
       { 'font-size': 'calc(14px * var(--sf-chat-scale, 1))', 'line-height': '1.4' }));
     parts.push(scaled('', SEL.composeBox, ' *:not(svg):not(path):not(img)', { 'font-size': 'inherit' }));
+    // @mention chips: Google gives the chip a fixed size and clips it (incl. a hidden "@" icon), so
+    // bigger text got cut off. Don't touch the chip's inner sizes (left out of the inherit rule above);
+    // zoom the whole chip instead, so its clip scales with the text. Never free its height/overflow —
+    // that draws the hidden "@" over the name.
+    // Only inside message bodies: Home-feed previews have chips too, and those scale with their row.
+    parts.push(scaled('', SEL.messageText.map((s) => `${s} ${mention}`), '', { 'font-size': '14px', zoom: 'var(--sf-chat-scale, 1)' }));
+    // Home feed rows (text, timestamps, avatar). Google sizes each piece with its own hashed px value,
+    // so zoom the whole row — same trick as the chips. data-group-type exists ONLY on Home rows.
+    parts.push(scaled('', SEL.homeRow, '', { zoom: 'var(--sf-chat-scale, 1)' }));
     // Sender name (with "Prominent sender names" on): 15px × the scale. Relative line height so the
     // taller name is not clipped by Google's fixed one.
     parts.push(scaled('[data-sf-feat-sendername]', SEL.senderName, '', { 'line-height': '1.3' }));
@@ -394,12 +404,12 @@
     // GChat gives the avatar column a top margin so the avatar lines up with the message body (below
     // the name). Zero it so the avatar pins to the very top, aligned with the sender name (Slack).
     parts.push(mk('msgalign', [TAG.msgRow], ' > div', { 'margin-top': '0' }));
-    // Gap between the (enlarged, 36px) avatar column and the content. Chat's native column is 32px +
-    // 16px gap = content at +48px, and GROUPED follow-up messages (no avatar → never tagged msgrow)
-    // keep exactly that. 36 + 12 lands the first message of a group on the same +48px line, so a
-    // group's text — and emoji-only messages within it — share one left edge (8px left the first
-    // message ~4px left of its follow-ups, visibly ragged). selfslack's 48px gutter matches.
-    parts.push(mk('msgalign', [TAG.msgRow], ' > div:first-child', { 'margin-right': '12px' }));
+    // Gap between the (enlarged, 36px) avatar column and the content. The first message of a group
+    // (and its name header) is inset 12px by Chat, but GROUPED follow-up messages (no avatar → never
+    // tagged msgrow) only ~4px — measured live: first text 8px right of its follow-ups (visibly
+    // ragged). 36 + 4 pulls the first message and name onto the follow-ups' line, so a group's text —
+    // and emoji-only messages within it — share one left edge. selfslack's 40px gutter matches.
+    parts.push(mk('msgalign', [TAG.msgRow], ' > div:first-child', { 'margin-right': '4px' }));
     parts.push(mk('msgalign', inMain(TAG.avatarWrap), '', { width: '36px', height: '36px', 'min-width': '36px' }));
     parts.push(mk('msgalign', inMain(`${TAG.avatarWrap} img`), '', { width: '36px', height: '36px' }));
 
@@ -411,11 +421,11 @@
     // bubble itself is removed by the separate 'flatten' feature (the bubble is also tagged 'bubble').
     const selfRow = inMain(TAG.selfRow);
     // Left-align the column AND set justify-start, so it works whether the tagged row is a flex column
-    // (right-aligned via align-items) or a flex row (via justify-content). 48px = 36px avatar + 12 gap,
+    // (right-aligned via align-items) or a flex row (via justify-content). 40px = 36px avatar + 4 gap,
     // the same content line as other people's messages (see msgalign) so both columns share one edge.
     // No padding-top: group-first keeps GChat's header (name+time) in normal flow (tight spacing); only
     // grouped follow-ups (data-sf-self-notime) reserve a line for their ::after name — see below.
-    parts.push(mk('selfslack', selfRow, '', { 'align-items': 'flex-start', 'justify-content': 'flex-start', 'position': 'relative', 'padding-left': '48px', 'box-sizing': 'border-box' }));
+    parts.push(mk('selfslack', selfRow, '', { 'align-items': 'flex-start', 'justify-content': 'flex-start', 'position': 'relative', 'padding-left': '40px', 'box-sizing': 'border-box' }));
     // Undo the nested right-push on descendants so the content sits at the left. This is load-bearing:
     // without it the bubble chain jumps 600–850px back to the right. The right-push lives entirely in
     // DIV layout containers, so only divs are reset (measured: div-only places every element exactly
@@ -477,10 +487,13 @@
       'color': 'var(--sf-content-text)', 'white-space': 'nowrap',
     }));
     // Grouped follow-up own-messages (tagger marks them data-sf-self-notime): no visible header, so
-    // hide the repeated avatar and show just the body — the 48px left padding keeps it aligned under
+    // hide the repeated avatar and show just the body — the 40px left padding keeps it aligned under
     // the group, exactly like Slack's message grouping.
     const selfNoTime = inMain(`${TAG.selfRow}[data-sf-self-notime]`);
     parts.push(mk('selfslack', selfNoTime, '::before', { 'display': 'none' }));
+    // Follow-ups only get Chat's ~4px text inset (not the 12px of a group's first message), so they
+    // keep the full 48px gutter; the first message uses 40px (above) to land on the same line.
+    parts.push(mk('selfslack', selfNoTime, '', { 'padding-left': '48px' }));
 
     // ===== THREAD REPLIES (Slack-style "N replies" link chip) =====
     // tagger.js tags the clickable reply affordance [data-slackify="thread-chip"] and the count

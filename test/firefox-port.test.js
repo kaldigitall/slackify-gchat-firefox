@@ -75,7 +75,7 @@ for (const id of ['slackrail', 'leftnotices']) {
 
 test('sidebar restyle: unread is full-strength, compose is a compact square, row HEIGHT is untouched', () => {
   assert.ok(/data-is-unread="true"\][^{]*\{[^}]*color: var\(--sf-side-unread\)/.test(css), 'unread rows need the full-strength colour');
-  assert.ok(/\[data-is-fab\][^{]*\{[^}]*width: 36px[^}]*height: 36px/.test(css), 'compose button must be compact');
+  assert.ok(/\[data-is-fab\][^{]*\{[^}]*width: 72px[^}]*height: 36px/.test(css), 'compose button must be compact (wide, short)');
   // Chat pins section heights inline from 24px rows; padding/height on rows clips the last rows (verified live).
   const rowRules = css.split('}').filter((r) => /\[data-slackify="rail"\] \[role="listitem"\]\s*\{/.test(r));
   for (const r of rowRules) assert.ok(!/(padding-(top|bottom)|min-height|[^-]height):/.test(r), `row rule must not change height: ${r.trim()}`);

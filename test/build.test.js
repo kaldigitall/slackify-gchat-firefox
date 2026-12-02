@@ -111,8 +111,13 @@ test('chat text size defaults to 100% and clamps junk/out-of-range values', () =
 test('chat text size CSS is gated on data-sf-chatscale and driven by --sf-chat-scale', () => {
   assert.ok(css.includes('[data-sf-chatscale]'), 'size rule must be gated on data-sf-chatscale');
   assert.ok(css.includes('calc(14px * var(--sf-chat-scale, 1))'), 'message text scales with the var');
-  assert.ok(css.includes('[jsname="bgckF"]'), 'targets the real message body div');
+  assert.ok(css.includes('[data-sf-chatscale] [jsname="bgckF"]'), 'targets the message body div, also in the Thread panel (not scoped to main)');
   assert.ok(css.includes('[data-sf-chatscale] [role="textbox"] {'), 'compose box follows the size slider');
+  assert.ok(/\[jsname="bgckF"\] \[data-user-mention-type\][^{]*\{[^}]*zoom: var\(--sf-chat-scale, 1\)/.test(css), 'mention chips in message bodies are zoomed with the slider');
+  assert.ok(css.includes(':not([data-user-mention-type]):not([data-user-mention-type] *)'), 'mention chip inner sizes are left alone');
+  assert.ok(!/\[data-sf-chatscale\] \[data-user-mention-type\] \{/.test(css), 'chip zoom is scoped to message bodies (not Home previews)');
+  assert.ok(/\[data-sf-chatscale\] \[role="listitem"\]\[data-group-type\] \{[^}]*zoom: var\(--sf-chat-scale, 1\)/.test(css), 'Home rows follow the size slider');
+  assert.ok(!/\[data-sf-chatscale\] \[data-user-mention-type\][^{]*\{[^}]*overflow: visible/.test(css), 'never free the clipped hidden "@" inside mention chips');
   assert.ok(!css.includes('undefined'), 'no undefined leaked');
 });
 

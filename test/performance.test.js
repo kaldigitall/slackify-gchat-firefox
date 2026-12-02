@@ -85,6 +85,18 @@ test('MutationObserver callback is O(1) — flag + schedule, no inline DOM work'
   assert.ok(/schedule\(/.test(region), 'observer should schedule a throttled idle pass');
 });
 
+test('bubbles are tagged early from the observer, with attribute-only work (no style or layout reads)', () => {
+  const start = taggerSrc.indexOf('function tagBubblesEarly');
+  const end = taggerSrc.indexOf('const mo = new MutationObserver', start);
+  assert.ok(start !== -1 && end !== -1, 'could not locate tagBubblesEarly');
+  const fn = taggerSrc.slice(start, end);
+  assert.ok(!/getComputedStyle/.test(fn), 'tagBubblesEarly must not call getComputedStyle');
+  assert.ok(!/getBoundingClientRect/.test(fn), 'tagBubblesEarly must not force layout');
+  assert.match(fn, /setAttribute\('data-slackify', 'bubble'\)/);
+  // the observer calls it with the mutation records (the only DOM work it does inline)
+  assert.match(taggerSrc, /new MutationObserver\(\(mutations\) => \{[^}]*tagBubblesEarly\(mutations\)/);
+});
+
 test('message topics are scanned LAZILY via IntersectionObserver (visible-only)', () => {
   assert.match(taggerSrc, /new IntersectionObserver/);
   assert.match(taggerSrc, /rootMargin/);
@@ -98,6 +110,27 @@ test('per-topic scan is cached so re-renders cost nothing', () => {
 test('per-topic scan splits reads from writes (no interleaved recalc)', () => {
   // the read loop pushes into arrays; writes happen after — assert buffers exist before the loop
   assert.match(taggerSrc, /const bubbles = \[\], dates = \[\], wides = \[\]/);
+});
+
+test('bubble detection reads the largest corner (grouped follow-ups have a 4px top-left corner)', () => {
+  const m = taggerSrc.match(/const maxRadius = [\s\S]*?;\n(?=\s*const isDate)/);
+  assert.ok(m, 'maxRadius helper not found in tagger.js');
+  const maxRadius = new Function(`${m[0]} return maxRadius;`)();
+  // the real follow-up bubble: top-left 4px, the other corners round
+  assert.equal(maxRadius({ borderTopLeftRadius: '4px', borderTopRightRadius: '18px', borderBottomRightRadius: '18px', borderBottomLeftRadius: '18px' }), 18);
+  assert.equal(maxRadius({ borderTopLeftRadius: '0px' }), 0);
+  // the scan must use it, not the top-left corner alone
+  const scan = taggerSrc.slice(taggerSrc.indexOf('function scanTopic'), taggerSrc.indexOf('// Detect circular avatar wrapper'));
+  assert.match(scan, /const r = maxRadius\(cs\)/);
+  assert.ok(!/borderTopLeftRadius/.test(scan), 'scanTopic must not read only the top-left corner');
+});
+
+test('idle pass has a short timeout and still scans topics after a timeout (no ~1s bubble flash on scroll)', () => {
+  const t = taggerSrc.match(/ric\(\(deadline\)[^\n]*\{ timeout: (\d+) \}\)/);
+  assert.ok(t, 'idle scheduling call not found in tagger.js');
+  assert.ok(+t[1] < 1000 && +t[1] > 0, `idle timeout should be short (got ${t[1]}ms)`);
+  // a timed-out callback reports 0ms left; the pass must still be allowed a small time-box
+  assert.match(taggerSrc, /deadline\.didTimeout === true && performance\.now\(\) - start < \d+/);
 });
 
 // ---------- source guardrails: controls.js (in-page meetings toggle) ----------

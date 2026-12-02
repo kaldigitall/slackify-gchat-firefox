@@ -34,6 +34,10 @@
   };
   const isGrey = (c) => !!c && Math.abs(c.r - c.g) < 6 && Math.abs(c.g - c.b) < 6 && c.r >= 232 && c.r <= 250;
   const isWhite = (c) => !!c && c.r > 250 && c.g > 250 && c.b > 250;
+  // Largest corner radius. Google squares the top-left corner (4px) of grouped follow-up bubbles, so
+  // reading only that corner made them look "not rounded" and they kept their blue bubble.
+  const maxRadius = (cs) => Math.max(parseFloat(cs.borderTopLeftRadius) || 0, parseFloat(cs.borderTopRightRadius) || 0,
+    parseFloat(cs.borderBottomRightRadius) || 0, parseFloat(cs.borderBottomLeftRadius) || 0);
   const isDate = (t) => t === 'Today' || t === 'Yesterday' ||
     /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), /.test(t);
 
@@ -421,7 +425,7 @@
       const mwm = (cs.maxWidth || '').match(/(\d+(?:\.\d+)?)px/);
       if (mwm && cs.maxWidth !== 'none') { const px = +mwm[1]; if (px >= 360 && px <= 900) wides.push(el); }
       // (Code/pre styling targets the <code>/<pre> tags directly in CSS — no tagging needed here.)
-      const r = parseFloat(cs.borderTopLeftRadius) || 0;
+      const r = maxRadius(cs);
       if (r < 4) continue;
       // A bubble needs content. Text is the usual signal, but an EMOJI-ONLY message renders its emoji
       // as an <img data-emoji> with no text at all — without this it kept GChat's grey rounded box,
@@ -738,7 +742,12 @@
       if (pane) { try { scanDividers(pane); } catch (e) { note(e); } try { scanDates(pane); } catch (e) { note(e); } try { scanThreadReplies(pane); } catch (e) { note(e); } try { discoverTopics(pane); } catch (e) { note(e); } try { requeueRecentTopics(pane); } catch (e) { note(e); } }
       try { dx.setAttribute('data-sf-tagger', 'ran:' + document.querySelectorAll('[data-slackify]').length); } catch (e) {}
     }
-    const hasTime = () => !deadline || typeof deadline.timeRemaining !== 'function' || deadline.timeRemaining() > 3;
+    // A timed-out idle callback reports 0ms left, which used to scan NOTHING and re-wait the full timeout —
+    // so messages scrolled into view kept their blue bubble for ~1s. After a timeout, still scan for a
+    // small time-box so every pass makes progress.
+    const start = performance.now();
+    const hasTime = () => !deadline || typeof deadline.timeRemaining !== 'function' || deadline.timeRemaining() > 3 ||
+      (deadline.didTimeout === true && performance.now() - start < 8);
     for (const t of topicQueue) {
       if (!hasTime()) break;
       topicQueue.delete(t);
@@ -754,7 +763,7 @@
   function schedule() {
     if (scheduled) return;
     scheduled = true;
-    ric((deadline) => { scheduled = false; pass(deadline); }, { timeout: 1000 });
+    ric((deadline) => { scheduled = false; pass(deadline); }, { timeout: 150 });
   }
 
   schedule();   // initial
@@ -770,7 +779,25 @@
     });
   } catch (e) {}
 
+  // Tag a message bubble the moment its text div is added to the DOM, BEFORE the next paint (observer
+  // callbacks are microtasks). The idle scan can run up to ~150ms+ later, which showed Google's blue
+  // bubble briefly on every scroll / chat switch. The bubble is the text div's parent. DOM reads of
+  // attributes only: no getComputedStyle, no layout. The idle scan still tags everything else.
+  function tagBubblesEarly(mutations) {
+    const textSel = C.sel('messageText');
+    for (const m of mutations) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        const texts = n.matches(textSel) ? [n] : n.querySelectorAll(textSel);
+        for (const t of texts) {
+          const p = t.parentElement;
+          if (p && !p.hasAttribute('data-slackify')) p.setAttribute('data-slackify', 'bubble');
+        }
+      }
+    }
+  }
+
   // observer is O(1): flag + schedule. All real work happens in the chunked idle pass.
-  const mo = new MutationObserver(() => { dirty = true; schedule(); });
+  const mo = new MutationObserver((mutations) => { dirty = true; schedule(); try { tagBubblesEarly(mutations); } catch (e) { note(e); } });
   mo.observe(document.documentElement, { childList: true, subtree: true });
 })();
