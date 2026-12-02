@@ -108,6 +108,12 @@ test('chat text size defaults to 100% and clamps junk/out-of-range values', () =
   assert.strictEqual(C.clampChatFont('120'), 120, 'numeric string accepted');
 });
 
+test('flatten rule clears bubble fill everywhere, incl. the Thread panel (outside main)', () => {
+  const b = '[data-slackify="bubble"]';
+  assert.ok(css.includes(`${b}${b}${b} {`) || css.includes(`${b}${b}${b}{`), 'bubble flatten rule is not scoped to [role="main"]');
+  assert.ok(!css.includes(`[role="main"] ${b}${b}`), 'old main-scoped flatten selector is gone');
+});
+
 test('chat text size CSS is gated on data-sf-chatscale and driven by --sf-chat-scale', () => {
   assert.ok(css.includes('[data-sf-chatscale]'), 'size rule must be gated on data-sf-chatscale');
   assert.ok(css.includes('calc(14px * var(--sf-chat-scale, 1))'), 'message text scales with the var');

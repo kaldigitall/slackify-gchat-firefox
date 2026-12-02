@@ -215,8 +215,9 @@
     // The :hover rule prevents Google Chat's own hover CSS from reinstating a background.
     // Some message cards (e.g. broadcast/announcement bubbles) set their grey background with a
     // higher-specificity !important rule that a plain [data-slackify="bubble"] !important loses to.
-    // Out-specify it: scope under [role="main"] and double the attribute (a valid specificity hack).
-    const bubbleHi = SEL.conversationPane.map((p) => `${p} ${TAG.bubble}${TAG.bubble}`);
+    // Out-specify it: repeat the attribute 3x (same weight as "[role="main"] x2"). Not scoped to main,
+    // because the open Thread panel sits outside it and its bubbles kept the blue fill.
+    const bubbleHi = [`${TAG.bubble}${TAG.bubble}${TAG.bubble}`];
     // border-radius stays 8px, not 0: with no fill it's invisible, EXCEPT when Chat rings the bubble
     // (a 1px #0B57D0 box-shadow on the parent of the open thread). At 0 that ring drew a hard
     // rectangle that read as a text field; at 8px it reads as a selection, matching the chip radius.
