@@ -27,7 +27,7 @@ Every item is a toggle in the toolbar popup, so you can switch off whatever you 
 ## Install
 **Install it through Mozilla Extention**
 https://addons.mozilla.org/en-US/firefox/addon/slackify-for-google-chat/
-
+OR
 **Try it (temporary, removed when Firefox restarts):**
 
 1. Open `about:debugging#/runtime/this-firefox`.
