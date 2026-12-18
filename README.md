@@ -25,6 +25,8 @@ Requires **Firefox 140 or newer**.
 Every item is a toggle in the toolbar popup, so you can switch off whatever you don't want.
 
 ## Install
+**Install it through Mozilla Extention**
+https://addons.mozilla.org/en-US/firefox/addon/slackify-for-google-chat/
 
 **Try it (temporary, removed when Firefox restarts):**
 
